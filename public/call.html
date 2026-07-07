@@ -75,6 +75,10 @@
     </div>
 
     <div class="topbar-right">
+      <button id="fullscreen-btn" class="btn btn-ghost btn-sm" title="Enter full screen" hidden>
+        <svg viewBox="0 0 24 24" class="icon-sm icon-fs-enter"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 24 24" class="icon-sm icon-fs-exit"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button id="invite-btn" class="btn btn-ghost btn-sm">Invite</button>
       <button id="leave-btn" class="btn btn-danger btn-sm">Leave</button>
     </div>
@@ -82,6 +86,8 @@
 
   <div class="call-body">
     <section id="video-grid" class="video-grid" aria-label="Video call participants"></section>
+
+    <div id="side-panel-backdrop" class="side-panel-backdrop" hidden></div>
 
     <aside id="side-panel" class="side-panel" hidden>
       <div class="side-panel-tabs">

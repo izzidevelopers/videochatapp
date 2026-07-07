@@ -423,7 +423,10 @@ a { color: var(--accent-secondary); }
 }
 .avatar-chip:first-child { margin-left: 0; }
 .participant-count { font-size: 13px; color: var(--text-muted); }
-.topbar-right { display: flex; gap: 8px; }
+.topbar-right { display: flex; gap: 8px; align-items: center; }
+#fullscreen-btn .icon-fs-exit { display: none; }
+#fullscreen-btn[data-active="true"] .icon-fs-enter { display: none; }
+#fullscreen-btn[data-active="true"] .icon-fs-exit { display: inline-flex; }
 
 @media (max-width: 680px) {
   .topbar-center span.participant-count { display: none; }
@@ -544,14 +547,48 @@ a { color: var(--accent-secondary); }
   display: flex;
   flex-direction: column;
 }
+.side-panel-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: transparent;
+  display: none;
+}
+@media (max-width: 780px) {
+  .side-panel-backdrop { display: block; }
+}
+
 @media (max-width: 780px) {
   .call-body { position: relative; }
   .side-panel {
     position: absolute;
-    inset: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: 30%;
     width: 100%;
     z-index: 6;
+    border-left: none;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -12px 40px -12px rgba(0, 0, 0, 0.55);
   }
+  .side-panel::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+  .side-panel-tabs { padding-top: 16px; }
+}
+@media (max-width: 480px) {
+  /* On very small phones give the sheet a bit more room. */
+  .side-panel { top: 22%; }
 }
 
 .side-panel-tabs {

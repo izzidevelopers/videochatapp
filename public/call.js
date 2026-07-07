@@ -44,6 +44,7 @@
   const inviteBtn = $('#invite-btn');
   const leaveBtn = $('#leave-btn');
   const leaveDockBtn = $('#leave-dock-btn');
+  const fullscreenBtn = $('#fullscreen-btn');
   const videoGrid = $('#video-grid');
   const tileTemplate = $('#tile-template');
 
@@ -57,6 +58,7 @@
   const chatUnreadBadge = $('#chat-unread');
   const peopleToggleBtn = $('#people-toggle-btn');
   const sidePanel = $('#side-panel');
+  const sidePanelBackdrop = $('#side-panel-backdrop');
   const sidePanelClose = $('#side-panel-close');
   const chatLog = $('#chat-log');
   const chatForm = $('#chat-form');
@@ -241,6 +243,7 @@
     document.title = `${roomId} — Roomly`;
     showCallScreen();
     roomIdText.textContent = roomId;
+    enterFullscreen();
 
     // Screen sharing isn't available on every device (notably most mobile
     // browsers) — hide the control rather than show something that fails.
@@ -267,6 +270,7 @@
     socket.emit('leave-room');
     stopAllMedia();
     releaseWakeLock();
+    if (fsEl()) exitFullscreen();
     if (state.selfMeter) {
       cancelAnimationFrame(state.selfMeter.rafId);
       state.selfMeter.audioCtx.close().catch(() => {});
@@ -308,6 +312,49 @@
     [state.localStream, state.screenStream].forEach((s) => s && s.getTracks().forEach((t) => t.stop()));
     state.localStream = null;
     state.screenStream = null;
+  }
+
+  // ---------------------------------------------------------------------
+  // Full screen — make the call take over the entire screen, not just
+  // the browser viewport (hides the address bar / browser chrome where
+  // the platform supports it).
+  // ---------------------------------------------------------------------
+  function fsEl() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function canFullscreen() {
+    const el = document.documentElement;
+    return !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  }
+  async function enterFullscreen() {
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+    } catch {
+      // Some browsers (notably iOS Safari) refuse this outside specific
+      // gestures/contexts — fail quietly, the call still works fine.
+    }
+  }
+  async function exitFullscreen() {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+    } catch {}
+  }
+  function updateFullscreenBtn() {
+    const active = !!fsEl();
+    fullscreenBtn.dataset.active = String(active);
+    fullscreenBtn.title = active ? 'Exit full screen' : 'Enter full screen';
+  }
+  if (canFullscreen()) {
+    fullscreenBtn.hidden = false;
+    fullscreenBtn.addEventListener('click', () => {
+      if (fsEl()) exitFullscreen();
+      else enterFullscreen();
+    });
+    document.addEventListener('fullscreenchange', updateFullscreenBtn);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
   }
 
   // ---------------------------------------------------------------------
@@ -637,6 +684,7 @@
   // ---------------------------------------------------------------------
   function openSidePanel(tab) {
     sidePanel.hidden = false;
+    sidePanelBackdrop.hidden = false;
     state.sidePanelOpen = true;
     if (tab) selectTab(tab);
     if (tab === 'chat') {
@@ -647,8 +695,10 @@
   }
   function closeSidePanel() {
     sidePanel.hidden = true;
+    sidePanelBackdrop.hidden = true;
     state.sidePanelOpen = false;
   }
+  sidePanelBackdrop.addEventListener('click', closeSidePanel);
   function selectTab(tab) {
     document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-content').forEach((c) => c.classList.toggle('active', c.id === `tab-${tab}`));
