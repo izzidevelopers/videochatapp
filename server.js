@@ -20,13 +20,6 @@ const PORT = process.env.PORT || 3000;
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/healthz', (req, res) => res.status(200).send('ok'));
 
-// The call is a dedicated full-page view (opened in its own tab). This route
-// makes /room/<code> — used for invite links and the "create" hand-off — load
-// that page directly, so refreshes and links shared by other people work too.
-app.get('/room/:roomId', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'call.html'));
-});
-
 // ---- In-memory room state -------------------------------------------------
 // rooms: Map<roomId, { hostId: string, createdAt: number,
 //                       participants: Map<socketId, { name: string }> }>

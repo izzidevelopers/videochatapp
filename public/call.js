@@ -1,9 +1,10 @@
-// call.js — client logic for the full-page Roomly call view.
-// This page is self-contained: it owns its own socket connection and is
-// meant to be opened in its own tab/window (from the lobby, or via a
-// shared invite link) so the call always gets a full, dedicated viewport.
+// call.js — the video call, as its own dedicated page.
 // Signaling travels through Socket.io; audio/video/screen streams travel
 // directly peer-to-peer over WebRTC (mesh topology — great for small rooms).
+//
+// This page is opened by lobby.js as a full, independent page (usually in
+// a new tab). It owns its own socket connection and media devices from
+// scratch — nothing is shared with the lobby page.
 
 (() => {
   'use strict';
@@ -22,54 +23,20 @@
   const MAX_CHAT_LEN = 1000;
 
   // ---------------------------------------------------------------------
-  // Figure out what this tab should do: create a new room, or join one.
-  // Supports pretty URLs (/room/ABC-DEF-23) and query params
-  // (?action=create / ?action=join&room=ABC-DEF-23), plus an optional
-  // ?name= so the lobby can hand off the name without re-asking.
-  // ---------------------------------------------------------------------
-  const pathMatch = window.location.pathname.match(/^\/room\/([^/]+)\/?$/i);
-  const pathRoom = pathMatch ? decodeURIComponent(pathMatch[1]) : null;
-  const qs = new URLSearchParams(window.location.search);
-  const isNewRoom = !pathRoom || pathRoom.toLowerCase() === 'new';
-  const requestedAction = qs.get('action') || (isNewRoom ? 'create' : 'join');
-  const requestedRoomId = !isNewRoom ? pathRoom.toUpperCase() : (qs.get('room') || '').toUpperCase();
-
-  // ---------------------------------------------------------------------
-  // State
-  // ---------------------------------------------------------------------
-  let socket = null;
-  const state = {
-    selfId: null,
-    roomId: null,
-    myName: 'Guest',
-    hostId: null,
-    localStream: null,
-    screenStream: null,
-    micOn: true,
-    camOn: true,
-    screenSharing: false,
-    unread: 0,
-    sidePanelOpen: false,
-  };
-  /** peerId -> { pc, name, isHost, tile, analyser, audioCtx, rafId, videoOn, micOn } */
-  const peers = new Map();
-
-  // ---------------------------------------------------------------------
   // DOM references
   // ---------------------------------------------------------------------
   const $ = (sel) => document.querySelector(sel);
-  const prejoinScreen = $('#prejoin-screen');
-  const connectingScreen = $('#connecting-screen');
-  const fatalScreen = $('#fatal-screen');
-  const callScreen = $('#call-screen');
-  const prejoinHeading = $('#prejoin-heading');
-  const prejoinSub = $('#prejoin-sub');
-  const prejoinNameInput = $('#prejoin-name-input');
-  const prejoinContinueBtn = $('#prejoin-continue-btn');
-  const prejoinError = $('#prejoin-error');
-  const connectingText = $('#connecting-text');
-  const fatalMessage = $('#fatal-message');
 
+  const statusScreen = $('#status-screen');
+  const statusConnecting = $('#status-connecting');
+  const statusConnectingTitle = $('#status-connecting-title');
+  const statusError = $('#status-error');
+  const statusErrorMsg = $('#status-error-msg');
+  const statusRetryBtn = $('#status-retry-btn');
+  const statusEnded = $('#status-ended');
+  const statusCloseBtn = $('#status-close-btn');
+
+  const callScreen = $('#call-screen');
   const roomIdChip = $('#room-id-chip');
   const roomIdText = $('#room-id-text');
   const avatarStack = $('#avatar-stack');
@@ -98,6 +65,28 @@
   const toastEl = $('#toast');
 
   // ---------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------
+  const state = {
+    selfId: null,
+    roomId: null,
+    myName: 'Guest',
+    hostId: null,
+    localStream: null,
+    screenStream: null,
+    micOn: true,
+    camOn: true,
+    screenSharing: false,
+    unread: 0,
+    sidePanelOpen: false,
+    wakeLock: null,
+  };
+  /** peerId -> { pc, name, isHost, tile, analyser, audioCtx, rafId, videoOn, micOn } */
+  const peers = new Map();
+
+  let socket = null;
+
+  // ---------------------------------------------------------------------
   // Small helpers
   // ---------------------------------------------------------------------
   function hashHue(str) {
@@ -118,15 +107,10 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
   }
-  function showScreen(name) {
-    prejoinScreen.hidden = name !== 'prejoin';
-    connectingScreen.hidden = name !== 'connecting';
-    fatalScreen.hidden = name !== 'fatal';
-    callScreen.hidden = name !== 'call';
-  }
-  function inviteLink(roomId) {
-    const url = new URL(window.location.origin + '/room/' + encodeURIComponent(roomId));
-    return url.toString();
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
   }
   async function copyToClipboard(text) {
     try {
@@ -145,118 +129,87 @@
       return ok;
     }
   }
-  function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
-  function goHome(message) {
-    if (message) {
-      try { sessionStorage.setItem('roomly-leave-message', message); } catch {}
-    }
-    window.location.href = '/';
+  function inviteLink(roomId) {
+    // Send invitees to the lobby (not straight into this page) so they get
+    // a chance to enter their name first, same as anyone else arriving fresh.
+    const url = new URL('index.html', window.location.href);
+    url.search = `?room=${encodeURIComponent(roomId)}`;
+    return url.toString();
   }
 
   // ---------------------------------------------------------------------
-  // Pre-join: collect name (skip if we already have one), then connect.
+  // Real viewport height on mobile (address bar show/hide, etc.)
   // ---------------------------------------------------------------------
-  function currentPrejoinName() {
-    return (prejoinNameInput.value || '').trim().slice(0, 40);
+  function setViewportHeightVar() {
+    document.documentElement.style.setProperty('--app-vh', `${window.innerHeight * 0.01}px`);
+  }
+  setViewportHeightVar();
+  window.addEventListener('resize', setViewportHeightVar);
+  window.addEventListener('orientationchange', setViewportHeightVar);
+
+  // ---------------------------------------------------------------------
+  // Status screen (connecting / error / ended)
+  // ---------------------------------------------------------------------
+  function showStatus(which, opts = {}) {
+    statusScreen.hidden = false;
+    callScreen.hidden = true;
+    statusConnecting.hidden = which !== 'connecting';
+    statusError.hidden = which !== 'error';
+    statusEnded.hidden = which !== 'ended';
+    if (which === 'connecting' && opts.title) statusConnectingTitle.textContent = opts.title;
+    if (which === 'error' && opts.message) statusErrorMsg.textContent = opts.message;
+  }
+  function showCallScreen() {
+    statusScreen.hidden = true;
+    callScreen.hidden = false;
   }
 
-  function setPrejoinError(msg) {
-    if (!msg) { prejoinError.hidden = true; prejoinError.textContent = ''; return; }
-    prejoinError.hidden = false;
-    prejoinError.textContent = msg;
+  // ---------------------------------------------------------------------
+  // Parse query params & kick off the join flow
+  // ---------------------------------------------------------------------
+  const params = new URLSearchParams(window.location.search);
+  const mode = params.get('mode'); // 'create' | 'join'
+  const roomParam = (params.get('room') || '').trim();
+  const nameParam = (params.get('name') || '').trim().slice(0, 40) || 'Guest';
+  state.myName = nameParam;
+
+  if (mode !== 'create' && mode !== 'join') {
+    showStatus('error', { message: 'This link is missing a room to join. Head back to the lobby to start or join a call.' });
+  } else if (mode === 'join' && !roomParam) {
+    showStatus('error', { message: 'That invite link is missing a room code. Head back to the lobby and try again.' });
+  } else {
+    startJoinFlow();
   }
 
-  function init() {
-    if (requestedAction === 'join' && !requestedRoomId) {
-      showFatal('This invite link is missing a room code.');
-      return;
+  statusRetryBtn.addEventListener('click', startJoinFlow);
+
+  function startJoinFlow() {
+    showStatus('connecting', { title: 'Connecting…' });
+    if (socket) {
+      socket.removeAllListeners();
+      socket.disconnect();
     }
-
-    prejoinHeading.textContent = requestedAction === 'create' ? 'Start your room' : 'Join the room';
-    prejoinSub.textContent = requestedAction === 'create'
-      ? 'Pick a name — you\u2019ll be first in, so you\u2019re the host.'
-      : `Enter your name to join room ${requestedRoomId}.`;
-
-    const nameFromQuery = (qs.get('name') || '').trim().slice(0, 40);
-    let savedName = '';
-    try { savedName = (sessionStorage.getItem('roomly-name') || '').trim().slice(0, 40); } catch {}
-    const prefill = nameFromQuery || savedName;
-
-    if (prefill) {
-      prejoinNameInput.value = prefill;
-    }
-
-    // If we already have a usable name (e.g. handed off from the lobby),
-    // skip straight to connecting instead of making the person click twice.
-    if (nameFromQuery) {
-      beginConnect(nameFromQuery);
-      return;
-    }
-
-    showScreen('prejoin');
-    prejoinNameInput.focus();
-  }
-
-  prejoinContinueBtn.addEventListener('click', () => {
-    const name = currentPrejoinName();
-    if (!name) { setPrejoinError('Please enter your name to continue.'); return; }
-    setPrejoinError(null);
-    beginConnect(name);
-  });
-  prejoinNameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') prejoinContinueBtn.click();
-  });
-
-  function showFatal(message) {
-    fatalMessage.textContent = message;
-    showScreen('fatal');
-  }
-
-  async function beginConnect(name) {
-    state.myName = name || 'Guest';
-    try { sessionStorage.setItem('roomly-name', state.myName); } catch {}
-
-    showScreen('connecting');
-    connectingText.textContent = 'Requesting camera & microphone…';
-
-    try {
-      state.localStream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
-    } catch (err) {
-      showFatal('Camera/microphone access is needed to join a call. Please allow permissions and reload this page.');
-      return;
-    }
-
-    connectingText.textContent = 'Connecting to room…';
+    peers.clear();
     socket = io();
-
-    socket.on('connect_error', () => {
-      connectingText.textContent = 'Having trouble connecting… retrying.';
-    });
+    bindSocketEvents();
 
     socket.on('connect', () => {
-      if (state.roomId) { toast('Reconnected.'); return; }
-
-      if (requestedAction === 'create') {
-        socket.emit('create-room', { name: state.myName }, handleJoinAck);
+      showStatus('connecting', { title: 'Joining the room…' });
+      if (mode === 'create') {
+        socket.emit('create-room', { name: state.myName }, (res) => handleJoinAck(res));
       } else {
-        socket.emit('join-room', { roomId: requestedRoomId, name: state.myName }, handleJoinAck);
+        socket.emit('join-room', { roomId: roomParam, name: state.myName }, (res) => handleJoinAck(res));
       }
     });
 
-    registerSocketHandlers();
+    socket.on('connect_error', () => {
+      showStatus('error', { message: 'Could not reach the server. Check your connection and try again.' });
+    });
   }
 
   function handleJoinAck(res) {
     if (!res || res.error) {
-      showFatal(res?.error || 'Could not join that room.');
-      stopAllMedia();
+      showStatus('error', { message: res?.error || 'Could not join that room.' });
       return;
     }
     enterCall(res);
@@ -265,15 +218,37 @@
   // ---------------------------------------------------------------------
   // Entering a call
   // ---------------------------------------------------------------------
-  function enterCall({ roomId, selfId, hostId, participants }) {
+  async function enterCall({ roomId, selfId, hostId, participants }) {
     state.roomId = roomId;
     state.selfId = selfId;
     state.hostId = hostId;
 
-    window.history.replaceState({}, '', `/room/${roomId}`);
+    showStatus('connecting', { title: 'Asking for camera & microphone…' });
+
+    try {
+      state.localStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    } catch (err) {
+      showStatus('error', {
+        message: 'Camera/microphone access is needed to join a call. Please allow permissions in your browser settings and try again.',
+      });
+      socket.emit('leave-room');
+      return;
+    }
+
     document.title = `${roomId} — Roomly`;
-    showScreen('call');
+    showCallScreen();
     roomIdText.textContent = roomId;
+
+    // Screen sharing isn't available on every device (notably most mobile
+    // browsers) — hide the control rather than show something that fails.
+    if (!navigator.mediaDevices.getDisplayMedia) {
+      screenBtn.hidden = true;
+    }
+
+    requestWakeLock();
 
     addTile(selfId, state.myName, true, state.localStream);
     setupSpeakingMeter(selfId, state.localStream);
@@ -288,18 +263,68 @@
     updateParticipantsUI();
   }
 
-  function leaveCall() {
-    if (socket) socket.emit('leave-room');
-    goHome();
+  function leaveCall(reason) {
+    socket.emit('leave-room');
+    stopAllMedia();
+    releaseWakeLock();
+    if (state.selfMeter) {
+      cancelAnimationFrame(state.selfMeter.rafId);
+      state.selfMeter.audioCtx.close().catch(() => {});
+      state.selfMeter = null;
+    }
+    peers.forEach((p, id) => teardownPeer(id));
+    videoGrid.innerHTML = '';
+    chatLog.innerHTML = '<p class="chat-empty">No messages yet — say hi 👋</p>';
+    state.roomId = null;
+    state.selfTile = null;
+    state.hostId = null;
+    state.micOn = true;
+    state.camOn = true;
+    state.screenSharing = false;
+    state.unread = 0;
+    micBtn.dataset.active = 'true';
+    camBtn.dataset.active = 'true';
+    screenBtn.dataset.active = 'false';
+    chatUnreadBadge.hidden = true;
+    closeSidePanel();
+    document.title = 'Roomly — call in progress';
+    showStatus('ended');
   }
-  leaveBtn.addEventListener('click', leaveCall);
-  leaveDockBtn.addEventListener('click', leaveCall);
-  window.addEventListener('beforeunload', () => { if (socket) socket.emit('leave-room'); });
+  leaveBtn.addEventListener('click', () => leaveCall());
+  leaveDockBtn.addEventListener('click', () => leaveCall());
+  window.addEventListener('beforeunload', () => socket && socket.emit('leave-room'));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') requestWakeLock();
+  });
+
+  statusCloseBtn.addEventListener('click', () => {
+    // Only works if this page was opened via window.open (which lobby.js
+    // does); browsers ignore window.close() on tabs the user opened
+    // themselves, so we just fail silently in that case.
+    window.close();
+  });
 
   function stopAllMedia() {
     [state.localStream, state.screenStream].forEach((s) => s && s.getTracks().forEach((t) => t.stop()));
     state.localStream = null;
     state.screenStream = null;
+  }
+
+  // ---------------------------------------------------------------------
+  // Screen Wake Lock — keep the phone/laptop screen on during a call
+  // ---------------------------------------------------------------------
+  async function requestWakeLock() {
+    if (!('wakeLock' in navigator) || callScreen.hidden) return;
+    try {
+      state.wakeLock = await navigator.wakeLock.request('screen');
+      state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
+    } catch {
+      // Not fatal — some browsers/situations (e.g. low battery) refuse this.
+    }
+  }
+  function releaseWakeLock() {
+    state.wakeLock?.release().catch(() => {});
+    state.wakeLock = null;
   }
 
   // ---------------------------------------------------------------------
@@ -353,7 +378,7 @@
     }
   }
 
-  function registerSocketHandlers() {
+  function bindSocketEvents() {
     socket.on('signal', async ({ from, data }) => {
       let entry = peers.get(from);
       let pc = entry?.pc;
@@ -413,10 +438,6 @@
       updateParticipantsUI();
     });
 
-    socket.on('disconnect', () => {
-      if (state.roomId) toast('Connection lost — trying to reconnect…');
-    });
-
     socket.on('chat-message', (msg) => {
       renderChatMessage(msg);
       if (!(state.sidePanelOpen && document.querySelector('.tab-btn.active')?.dataset.tab === 'chat') && msg.from !== state.selfId) {
@@ -429,6 +450,13 @@
     socket.on('reaction', ({ emoji, from }) => {
       if (from === state.selfId) return; // already shown locally
       spawnFloatingEmoji(emoji);
+    });
+
+    socket.on('disconnect', () => {
+      if (!callScreen.hidden) toast('Connection lost — trying to reconnect…');
+    });
+    socket.on('connect', () => {
+      if (state.roomId) toast('Reconnected.');
     });
   }
 
@@ -644,7 +672,7 @@
   chatForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = chatInput.value.trim().slice(0, MAX_CHAT_LEN);
-    if (!text || !socket) return;
+    if (!text) return;
     socket.emit('chat-message', { text });
     chatInput.value = '';
   });
@@ -682,7 +710,7 @@
   reactionPicker.querySelectorAll('button').forEach((btn) => {
     btn.addEventListener('click', () => {
       const emoji = btn.dataset.emoji;
-      if (socket) socket.emit('reaction', { emoji });
+      socket.emit('reaction', { emoji });
       spawnFloatingEmoji(emoji);
       reactionPicker.hidden = true;
     });
@@ -739,17 +767,4 @@
     if (e.key.toLowerCase() === 'm') micBtn.click();
     if (e.key.toLowerCase() === 'e') camBtn.click();
   });
-
-  // ---------------------------------------------------------------------
-  // Handle mobile viewport height changes (address bar show/hide) so the
-  // dock never gets pushed off-screen.
-  // ---------------------------------------------------------------------
-  function setViewportHeightVar() {
-    document.documentElement.style.setProperty('--vh100', `${window.innerHeight}px`);
-  }
-  setViewportHeightVar();
-  window.addEventListener('resize', setViewportHeightVar);
-  window.addEventListener('orientationchange', setViewportHeightVar);
-
-  init();
 })();

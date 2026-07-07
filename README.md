@@ -7,13 +7,15 @@ handles room creation and signaling.
 ## Features
 
 - **Instant rooms** — one click creates a room with a short shareable code (e.g. `AB2-XY7-Q9K`)
-- **Invite by link** — anyone who opens the link drops straight into the room
+- **The call opens as its own full page** — creating or joining a room opens `call.html` in a new tab/window with its own history and its own connection, instead of just swapping a panel on the lobby page
+- **Invite by link** — anyone who opens the link drops straight into the lobby with the code prefilled
 - **Live video & audio** — peer-to-peer WebRTC, up to ~12 people per room
 - **Mic / camera toggles**, with a real speaking indicator (actual mic-level detection, not a fake animation)
-- **Screen sharing** — swap your camera for your screen mid-call
+- **Screen sharing** — swap your camera for your screen mid-call (hidden automatically on devices that don't support it, e.g. most mobile browsers)
 - **In-room chat** — text messages with timestamps, unread badge
 - **Reactions** — floating emoji, broadcast to everyone in the room
 - **Participants panel** — see who's in the room and who's the host
+- **Mobile-first responsive layout** — safe-area padding for notches/home indicators, a dynamic-viewport-height fix for mobile browser toolbars, 16px inputs (no iOS auto-zoom), a compact layout for short/landscape screens, and a Screen Wake Lock so the display doesn't sleep mid-call
 - No accounts, no database — everything lives in memory for the life of the room
 
 ## Project structure
@@ -24,9 +26,11 @@ videochat-app/
 ├── package.json
 ├── railway.json        Railway deploy config
 └── public/
-    ├── index.html      Lobby + call screen markup
-    ├── style.css        Design system + layout
-    └── app.js           WebRTC mesh logic, chat, reactions, UI
+    ├── index.html      Lobby page — collect a name, create or join a room
+    ├── call.html        The call itself — its own full page (opened by the lobby)
+    ├── style.css        Shared design system + responsive layout
+    ├── lobby.js          Lobby logic — hands off to call.html
+    └── call.js           WebRTC mesh logic, chat, reactions, call UI
 ```
 
 ## Run it locally
@@ -83,7 +87,7 @@ automatically and `server.js` reads it (`process.env.PORT`).
 WebRTC needs a path between two computers. STUN (already configured, using
 Google's public servers) is enough for most home/office networks. Some
 networks (strict corporate firewalls, some mobile carriers) require a TURN
-relay to connect at all. To add one, open `public/app.js` and add your TURN
+relay to connect at all. To add one, open `public/call.js` and add your TURN
 credentials to the `ICE_SERVERS` array near the top of the file:
 
 ```js

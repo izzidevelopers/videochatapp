@@ -2,9 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
 <title>Roomly — real-time video rooms</title>
 <meta name="description" content="Spin up a room, share the link, and talk face to face — with chat, reactions and screen share built in." />
+<meta name="theme-color" content="#0b0e1a" />
+<meta name="color-scheme" content="dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Roomly" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%236C5CE7%22/><circle cx=%2250%22 cy=%2242%22 r=%2216%22 fill=%22%2300E5C7%22/><rect x=%2226%22 y=%2264%22 width=%2248%22 height=%2216%22 rx=%228%22 fill=%22%2300E5C7%22/></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -37,7 +43,7 @@
     <div class="lobby-card" role="group" aria-label="Join or create a room">
       <div class="field">
         <label for="name-input">Your name</label>
-        <input id="name-input" type="text" maxlength="40" placeholder="e.g. Priya" autocomplete="name" />
+        <input id="name-input" type="text" maxlength="40" placeholder="e.g. Priya" autocomplete="name" enterkeyhint="next" />
       </div>
 
       <div class="lobby-actions">
@@ -49,7 +55,7 @@
         <div class="divider"><span>or join with a code</span></div>
 
         <div class="join-row">
-          <input id="room-code-input" class="mono-input" type="text" maxlength="11" placeholder="ABC-DEF-23" autocomplete="off" spellcheck="false" />
+          <input id="room-code-input" class="mono-input" type="text" maxlength="11" placeholder="ABC-DEF-23" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" />
           <button id="join-room-btn" class="btn btn-secondary">Join</button>
         </div>
       </div>
@@ -76,12 +82,9 @@
     </div>
   </section>
 
-  <footer class="lobby-footer">The call opens in its own full-page tab — works great on desktop and mobile.</footer>
+  <footer class="lobby-footer">Works great in Chrome, Safari, Edge, or Firefox — on desktop or mobile.</footer>
 </main>
 
-<!-- ======================= TOAST ======================= -->
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-
-<script src="app.js"></script>
+<script src="lobby.js"></script>
 </body>
 </html>
