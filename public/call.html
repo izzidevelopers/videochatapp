@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0b0e1a" />
+<title>Roomly — call</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%236C5CE7%22/><circle cx=%2250%22 cy=%2242%22 r=%2216%22 fill=%22%2300E5C7%22/><rect x=%2226%22 y=%2264%22 width=%2248%22 height=%2216%22 rx=%228%22 fill=%22%2300E5C7%22/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="call-page">
+
+<div class="blob-field" aria-hidden="true">
+  <div class="blob blob-a"></div>
+  <div class="blob blob-b"></div>
+</div>
+
+<!-- ======================= PRE-JOIN (name + device check) ======================= -->
+<main id="prejoin-screen" class="screen prejoin">
+  <div class="prejoin-card">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Roomly</span>
+    </div>
+    <h1 id="prejoin-heading">Ready to join?</h1>
+    <p id="prejoin-sub" class="prejoin-sub">Enter your name to hop into the room.</p>
+
+    <div class="field">
+      <label for="prejoin-name-input">Your name</label>
+      <input id="prejoin-name-input" type="text" maxlength="40" placeholder="e.g. Priya" autocomplete="name" />
+    </div>
+
+    <button id="prejoin-continue-btn" class="btn btn-primary">Continue</button>
+    <p id="prejoin-error" class="lobby-error" role="alert" hidden></p>
+    <a href="/" class="prejoin-back">← Back to home</a>
+  </div>
+</main>
+
+<!-- ======================= CONNECTING STATE ======================= -->
+<main id="connecting-screen" class="screen connecting" hidden>
+  <div class="connecting-card">
+    <span class="spinner" aria-hidden="true"></span>
+    <p id="connecting-text">Connecting…</p>
+  </div>
+</main>
+
+<!-- ======================= FATAL ERROR STATE ======================= -->
+<main id="fatal-screen" class="screen fatal" hidden>
+  <div class="prejoin-card">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Roomly</span>
+    </div>
+    <h1>Couldn't join</h1>
+    <p id="fatal-message" class="prejoin-sub">Something went wrong.</p>
+    <a href="/" class="btn btn-primary" style="text-decoration:none;">Back to home</a>
+  </div>
+</main>
+
+<!-- ======================= CALL SCREEN ======================= -->
+<main id="call-screen" class="screen call" hidden>
+  <header class="call-topbar">
+    <div class="room-id-chip" id="room-id-chip" title="Click to copy invite link">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span id="room-id-text" class="mono-text">------</span>
+      <span class="copy-hint">copy invite</span>
+    </div>
+
+    <div class="topbar-center">
+      <div class="avatar-stack" id="avatar-stack" aria-label="Participants"></div>
+      <span id="participant-count" class="participant-count">1 in room</span>
+    </div>
+
+    <div class="topbar-right">
+      <button id="invite-btn" class="btn btn-ghost btn-sm">Invite</button>
+      <button id="leave-btn" class="btn btn-danger btn-sm">Leave</button>
+    </div>
+  </header>
+
+  <div class="call-body">
+    <section id="video-grid" class="video-grid" aria-label="Video call participants"></section>
+
+    <aside id="side-panel" class="side-panel" hidden>
+      <div class="side-panel-tabs">
+        <button class="tab-btn active" data-tab="chat">Chat</button>
+        <button class="tab-btn" data-tab="people">People</button>
+        <button class="side-panel-close" id="side-panel-close" aria-label="Close panel">✕</button>
+      </div>
+
+      <div id="tab-chat" class="tab-content active">
+        <div id="chat-log" class="chat-log" aria-live="polite">
+          <p class="chat-empty">No messages yet — say hi 👋</p>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" maxlength="1000" placeholder="Send a message…" autocomplete="off" />
+          <button type="submit" class="btn btn-primary btn-sm">Send</button>
+        </form>
+      </div>
+
+      <div id="tab-people" class="tab-content">
+        <ul id="people-list" class="people-list"></ul>
+      </div>
+    </aside>
+  </div>
+
+  <div id="reaction-layer" class="reaction-layer" aria-hidden="true"></div>
+
+  <footer class="dock">
+    <button id="mic-btn" class="dock-btn" data-active="true" aria-pressed="true" title="Mute microphone">
+      <svg viewBox="0 0 24 24" class="icon icon-on"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="currentColor"/><path d="M19 11a7 7 0 0 1-14 0M12 19v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      <svg viewBox="0 0 24 24" class="icon icon-off"><path d="M12 15a3 3 0 0 0 3-3V9.5M9 6.2A3 3 0 0 1 15 6v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19 11a7 7 0 0 1-9.8 6.4M5 11a7 7 0 0 0 1.2 3.9M12 19v3M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+    </button>
+
+    <button id="cam-btn" class="dock-btn" data-active="true" aria-pressed="true" title="Turn off camera">
+      <svg viewBox="0 0 24 24" class="icon icon-on"><rect x="2" y="6" width="14" height="12" rx="3" fill="currentColor"/><path d="m16 10 5-3v10l-5-3" fill="currentColor"/></svg>
+      <svg viewBox="0 0 24 24" class="icon icon-off"><path d="M2 6.5A3 3 0 0 1 5 4h6a3 3 0 0 1 3 3v2M16 10l5-3v10l-5-3M14 18H5a3 3 0 0 1-3-3v-5M3 3l18 18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <button id="screen-btn" class="dock-btn dock-btn-optional" title="Share your screen">
+      <svg viewBox="0 0 24 24" class="icon"><rect x="2" y="4" width="20" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9 11.5 12 8l3 3.5M12 8.5V14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <div class="dock-divider" aria-hidden="true"></div>
+
+    <div class="reaction-picker-wrap">
+      <button id="reaction-btn" class="dock-btn" title="Send a reaction">
+        <svg viewBox="0 0 24 24" class="icon"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 14s1.2 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div id="reaction-picker" class="reaction-picker" hidden>
+        <button data-emoji="👍">👍</button>
+        <button data-emoji="🎉">🎉</button>
+        <button data-emoji="❤️">❤️</button>
+        <button data-emoji="😂">😂</button>
+        <button data-emoji="👏">👏</button>
+        <button data-emoji="🔥">🔥</button>
+      </div>
+    </div>
+
+    <button id="chat-toggle-btn" class="dock-btn" title="Toggle chat">
+      <svg viewBox="0 0 24 24" class="icon"><path d="M4 5h16v11H8l-4 4V5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span id="chat-unread" class="unread-badge" hidden>0</span>
+    </button>
+
+    <button id="people-toggle-btn" class="dock-btn dock-btn-optional" title="Toggle participants">
+      <svg viewBox="0 0 24 24" class="icon"><circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="17" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 14.3c2.5.3 4.5 2 4.5 4.7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    </button>
+
+    <button id="leave-dock-btn" class="dock-btn dock-btn-leave" title="Leave call">
+      <svg viewBox="0 0 24 24" class="icon"><path d="m5 12 5-5M5 12l5 5M5 12h9M15 5h4v14h-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 12 12)"/></svg>
+    </button>
+  </footer>
+</main>
+
+<!-- ======================= TOAST ======================= -->
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- video tile template -->
+<template id="tile-template">
+  <div class="tile" data-peer-id="">
+    <video autoplay playsinline></video>
+    <div class="tile-overlay">
+      <span class="tile-name"></span>
+      <span class="tile-mic-off" title="Microphone off" hidden>
+        <svg viewBox="0 0 24 24" class="icon-sm"><path d="M12 15a3 3 0 0 0 3-3V9.5M9 6.2A3 3 0 0 1 15 6v3M19 11a7 7 0 0 1-9.8 6.4M5 11a7 7 0 0 0 1.2 3.9M12 19v3M3 3l18 18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </span>
+      <span class="tile-host-badge" hidden>Host</span>
+    </div>
+    <div class="tile-avatar-fallback"><span></span></div>
+  </div>
+</template>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="call.js"></script>
+</body>
+</html>

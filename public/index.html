@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Roomly — real-time video rooms</title>
+<meta name="description" content="Spin up a room, share the link, and talk face to face — with chat, reactions and screen share built in." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%236C5CE7%22/><circle cx=%2250%22 cy=%2242%22 r=%2216%22 fill=%22%2300E5C7%22/><rect x=%2226%22 y=%2264%22 width=%2248%22 height=%2216%22 rx=%228%22 fill=%22%2300E5C7%22/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="blob-field" aria-hidden="true">
+  <div class="blob blob-a"></div>
+  <div class="blob blob-b"></div>
+  <div class="blob blob-c"></div>
+</div>
+
+<!-- ======================= LOBBY ======================= -->
+<main id="lobby-screen" class="screen lobby">
+  <header class="lobby-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Roomly</span>
+    </div>
+    <span class="lobby-nav-tag">peer-to-peer · no signups</span>
+  </header>
+
+  <section class="lobby-hero">
+    <p class="eyebrow">Rooms that open in one tap</p>
+    <h1>Start talking in the<br /><span class="hero-accent">time it takes to say hi.</span></h1>
+    <p class="hero-sub">Create a room, send the link, and you're face to face — live video, chat and reactions, no account required.</p>
+
+    <div class="lobby-card" role="group" aria-label="Join or create a room">
+      <div class="field">
+        <label for="name-input">Your name</label>
+        <input id="name-input" type="text" maxlength="40" placeholder="e.g. Priya" autocomplete="name" />
+      </div>
+
+      <div class="lobby-actions">
+        <button id="create-room-btn" class="btn btn-primary">
+          <span class="btn-icon" aria-hidden="true">+</span>
+          Create a new room
+        </button>
+
+        <div class="divider"><span>or join with a code</span></div>
+
+        <div class="join-row">
+          <input id="room-code-input" class="mono-input" type="text" maxlength="11" placeholder="ABC-DEF-23" autocomplete="off" spellcheck="false" />
+          <button id="join-room-btn" class="btn btn-secondary">Join</button>
+        </div>
+      </div>
+
+      <p id="lobby-error" class="lobby-error" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <section class="lobby-features">
+    <div class="feature-card">
+      <span class="feature-icon">🔗</span>
+      <h3>One link, instant invite</h3>
+      <p>Share the room link or code — anyone who opens it drops straight into the call.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🎥</span>
+      <h3>Live video &amp; audio</h3>
+      <p>Direct peer-to-peer streaming keeps calls fast, with mic and camera controls always in reach.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">💬</span>
+      <h3>Chat, reactions &amp; screen share</h3>
+      <p>Drop messages, throw a reaction, or share your screen — all from the same room.</p>
+    </div>
+  </section>
+
+  <footer class="lobby-footer">The call opens in its own full-page tab — works great on desktop and mobile.</footer>
+</main>
+
+<!-- ======================= TOAST ======================= -->
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
