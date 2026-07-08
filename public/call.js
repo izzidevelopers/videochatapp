@@ -240,7 +240,7 @@
       return;
     }
 
-    document.title = `${roomId} — Roomly`;
+    document.title = `${roomId} — Iztalks`;
     showCallScreen();
     roomIdText.textContent = roomId;
     enterFullscreen();
@@ -291,7 +291,7 @@
     screenBtn.dataset.active = 'false';
     chatUnreadBadge.hidden = true;
     closeSidePanel();
-    document.title = 'Roomly — call in progress';
+    document.title = 'Iztalks — call in progress';
     showStatus('ended');
   }
   leaveBtn.addEventListener('click', () => leaveCall());
@@ -394,6 +394,7 @@
       const entry = peers.get(peerId);
       if (!entry) return;
       const stream = e.streams[0];
+      entry.stream = stream;
       const video = entry.tile?.querySelector('video');
       if (video && video.srcObject !== stream) {
         video.srcObject = stream;
@@ -452,7 +453,12 @@
     });
 
     socket.on('user-joined', ({ id, name, isHost }) => {
-      peers.set(id, { name, isHost, videoOn: true, micOn: true });
+      const entry = peers.get(id) || {};
+      entry.name = name;
+      entry.isHost = isHost;
+      entry.videoOn = true;
+      entry.micOn = true;
+      peers.set(id, entry);
       addTile(id, name, false, null);
       updateParticipantsUI();
       toast(`${name} joined the room`);
@@ -545,6 +551,11 @@
       const entry = peers.get(peerId) || {};
       entry.tile = node;
       peers.set(peerId, entry);
+      if (entry.stream && !stream) {
+        const video = node.querySelector('video');
+        video.srcObject = entry.stream;
+        setupSpeakingMeter(peerId, entry.stream);
+      }
     }
     return node;
   }
@@ -603,6 +614,8 @@
     micBtn.setAttribute('aria-pressed', String(state.micOn));
     micBtn.title = state.micOn ? 'Mute microphone' : 'Unmute microphone';
     socket.emit('media-state', { kind: 'audio', enabled: state.micOn });
+    const micIcon = state.selfTile?.querySelector('.tile-mic-off');
+    if (micIcon) micIcon.hidden = state.micOn;
   });
 
   camBtn.addEventListener('click', () => {
@@ -669,7 +682,7 @@
     const link = inviteLink(state.roomId);
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Join my Roomly call', text: `Join my video call — room ${state.roomId}`, url: link });
+        await navigator.share({ title: 'Join my Iztalks call', text: `Join my video call — room ${state.roomId}`, url: link });
         return;
       } catch { /* fall through to clipboard */ }
     }

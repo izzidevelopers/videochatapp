@@ -1,4 +1,4 @@
-# Roomly — real-time video chat rooms
+# Iztalks — real-time video chat rooms
 
 Create a room, share the link, and talk face to face. Live video and audio
 stream directly between participants (WebRTC); a small Node server only

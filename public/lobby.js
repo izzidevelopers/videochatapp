@@ -29,7 +29,7 @@
   if (params.get('room')) {
     roomCodeInput.value = params.get('room').toUpperCase();
   }
-  const savedName = sessionStorage.getItem('roomly-name');
+  const savedName = sessionStorage.getItem('iztalks-name');
   if (savedName) nameInput.value = savedName;
 
   // Avoid the mobile keyboard popping up immediately on load; only
@@ -66,7 +66,7 @@
 
   createRoomBtn.addEventListener('click', () => {
     setLobbyError(null);
-    sessionStorage.setItem('roomly-name', currentName());
+    sessionStorage.setItem('iztalks-name', currentName());
     setLobbyBusy(true);
     openCallPage(buildCallUrl('create'));
     setTimeout(() => setLobbyBusy(false), 600);
@@ -80,7 +80,7 @@
     const code = roomCodeInput.value.trim();
     if (!code) return setLobbyError('Enter a room code to join.');
     setLobbyError(null);
-    sessionStorage.setItem('roomly-name', currentName());
+    sessionStorage.setItem('iztalks-name', currentName());
     setLobbyBusy(true);
     openCallPage(buildCallUrl('join', { room: code }));
     setTimeout(() => setLobbyBusy(false), 600);

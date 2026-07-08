@@ -1,5 +1,5 @@
 {
-  "name": "roomly-video-chat",
+  "name": "iztalks-video-chat",
   "version": "1.0.0",
   "description": "Real-time video chat rooms with invite links, live chat, reactions and screen share.",
   "main": "server.js",

@@ -1,5 +1,5 @@
 /* =========================================================
-   Roomly — design tokens
+   Iztalks — design tokens
    Palette: deep space navy surfaces + electric violet / aqua
    duotone accent, coral for warmth (reactions, live pulses).
    Display: Space Grotesk · Body: Inter · Data: JetBrains Mono
@@ -540,39 +540,44 @@ a { color: var(--accent-secondary); }
 
 /* ---------- side panel: chat & people ---------- */
 .side-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
   width: 320px;
   flex-shrink: 0;
   background: var(--bg-surface);
   border-left: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
+  box-shadow: -4px 0 24px rgba(0,0,0,0.5);
+}
+.side-panel[hidden] {
+  display: none !important;
 }
 .side-panel-backdrop {
   position: absolute;
   inset: 0;
   z-index: 5;
   background: transparent;
-  display: none;
 }
-@media (max-width: 780px) {
-  .side-panel-backdrop { display: block; }
+.side-panel-backdrop[hidden] {
+  display: none !important;
 }
 
 @media (max-width: 780px) {
-  .call-body { position: relative; }
   .side-panel {
-    position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
     top: 30%;
     width: 100%;
-    z-index: 6;
     border-left: none;
     border-top: 1px solid var(--border-strong);
     border-radius: 18px 18px 0 0;
     box-shadow: 0 -12px 40px -12px rgba(0, 0, 0, 0.55);
   }
+
   .side-panel::before {
     content: "";
     position: absolute;
