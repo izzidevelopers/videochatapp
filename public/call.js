@@ -171,6 +171,10 @@
     statusScreen.hidden = true;
     prejoinScreen.hidden = true;
     callScreen.hidden = false;
+    
+    const url = new URL(window.location.href);
+    url.searchParams.set('step', 'active');
+    window.history.pushState({}, '', url.toString());
   }
 
   // ---------------------------------------------------------------------
@@ -211,6 +215,10 @@
     prejoinVideo.srcObject = state.localStream;
     prejoinJoinBtn.disabled = false;
     prejoinJoinBtn.textContent = 'Join Now';
+    
+    const url = new URL(window.location.href);
+    url.searchParams.set('step', 'prejoin');
+    window.history.replaceState({}, '', url.toString());
     
     prejoinMicBtn.onclick = () => {
       state.micOn = !state.micOn;

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Dashboard — Iztalks</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+  body { padding: 40px; }
+  .admin-container { max-width: 800px; margin: 0 auto; }
+  .room-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  .room-table th, .room-table td { padding: 12px; border: 1px solid var(--border-subtle); text-align: left; }
+  .room-table th { background: var(--bg-surface-2); }
+  .auth-form { display: flex; flex-direction: column; gap: 16px; max-width: 300px; margin: 100px auto; }
+</style>
+</head>
+<body>
+  <div class="blob-field" aria-hidden="true">
+    <div class="blob blob-a"></div>
+  </div>
+  
+  <div class="admin-container" id="auth-section">
+    <div class="lobby-card auth-form">
+      <h2>Admin Login</h2>
+      <input type="password" id="admin-pass" placeholder="Enter password" class="mono-input" />
+      <button id="login-btn" class="btn btn-primary">Login</button>
+      <p id="admin-error" class="lobby-error" hidden></p>
+    </div>
+  </div>
+
+  <div class="admin-container" id="dashboard-section" hidden>
+    <header class="lobby-nav" style="margin-bottom:40px; position:static;">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Iztalks Admin</span>
+      </div>
+      <button id="refresh-btn" class="btn btn-secondary" style="padding:8px 16px;">Refresh</button>
+    </header>
+
+    <h2>Active Rooms (<span id="active-count">0</span>)</h2>
+    <table class="room-table">
+      <thead>
+        <tr>
+          <th>Room ID</th>
+          <th>Created At</th>
+          <th>Participants</th>
+        </tr>
+      </thead>
+      <tbody id="room-list"></tbody>
+    </table>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

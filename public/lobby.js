@@ -76,4 +76,19 @@
     openCallPage(buildCallUrl('join', { room: code }));
     setTimeout(() => setLobbyBusy(false), 600);
   }
+
+  // Fetch live stats
+  fetch('/api/stats')
+    .then(r => r.json())
+    .then(data => {
+      if (data.rooms > 0) {
+        const c = $('#live-stats-container');
+        const s = $('#live-stats');
+        if (c && s) {
+          s.textContent = `🔴 ${data.rooms} video chat${data.rooms === 1 ? '' : 's'} going on live`;
+          c.style.display = 'block';
+        }
+      }
+    })
+    .catch(() => {});
 })();

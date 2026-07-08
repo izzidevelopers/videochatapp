@@ -20,6 +20,38 @@ const PORT = process.env.PORT || 3000;
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/healthz', (req, res) => res.status(200).send('ok'));
 
+app.get('/api/stats', (req, res) => {
+  let totalParticipants = 0;
+  for (const room of rooms.values()) {
+    totalParticipants += room.participants.size;
+  }
+  res.json({
+    rooms: rooms.size,
+    participants: totalParticipants
+  });
+});
+
+app.get('/api/admin', (req, res) => {
+  if (req.query.password !== '078616') {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  
+  const allRooms = [];
+  for (const [roomId, room] of rooms.entries()) {
+    allRooms.push({
+      id: roomId,
+      hostId: room.hostId,
+      createdAt: room.createdAt,
+      participants: Array.from(room.participants.entries()).map(([id, p]) => ({ id, name: p.name }))
+    });
+  }
+  
+  res.json({
+    activeRooms: allRooms.length,
+    rooms: allRooms
+  });
+});
+
 // ---- In-memory room state -------------------------------------------------
 // rooms: Map<roomId, { hostId: string, createdAt: number,
 //                       participants: Map<socketId, { name: string }> }>
