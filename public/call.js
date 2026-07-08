@@ -66,6 +66,12 @@
   const peopleList = $('#people-list');
   const toastEl = $('#toast');
 
+  const prejoinScreen = $('#prejoin-screen');
+  const prejoinVideo = $('#prejoin-video');
+  const prejoinMicBtn = $('#prejoin-mic-btn');
+  const prejoinCamBtn = $('#prejoin-cam-btn');
+  const prejoinJoinBtn = $('#prejoin-join-btn');
+
   // ---------------------------------------------------------------------
   // State
   // ---------------------------------------------------------------------
@@ -163,6 +169,7 @@
   }
   function showCallScreen() {
     statusScreen.hidden = true;
+    prejoinScreen.hidden = true;
     callScreen.hidden = false;
   }
 
@@ -185,8 +192,52 @@
 
   statusRetryBtn.addEventListener('click', startJoinFlow);
 
-  function startJoinFlow() {
-    showStatus('connecting', { title: 'Connecting…' });
+  async function startJoinFlow() {
+    showStatus('connecting', { title: 'Asking for camera & microphone…' });
+    try {
+      state.localStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    } catch (err) {
+      showStatus('error', {
+        message: 'Camera/microphone access is needed to join a call. Please allow permissions in your browser settings and try again.',
+      });
+      return;
+    }
+
+    statusScreen.hidden = true;
+    prejoinScreen.hidden = false;
+    prejoinVideo.srcObject = state.localStream;
+    prejoinJoinBtn.disabled = false;
+    prejoinJoinBtn.textContent = 'Join Now';
+    
+    prejoinMicBtn.onclick = () => {
+      state.micOn = !state.micOn;
+      state.localStream.getAudioTracks().forEach((t) => (t.enabled = state.micOn));
+      prejoinMicBtn.dataset.active = String(state.micOn);
+      prejoinMicBtn.setAttribute('aria-pressed', String(state.micOn));
+    };
+    
+    prejoinCamBtn.onclick = () => {
+      state.camOn = !state.camOn;
+      state.localStream.getVideoTracks().forEach((t) => (t.enabled = state.camOn));
+      prejoinCamBtn.dataset.active = String(state.camOn);
+      prejoinCamBtn.setAttribute('aria-pressed', String(state.camOn));
+      const preview = document.querySelector('.prejoin-preview');
+      preview.classList.toggle('video-off', !state.camOn);
+      const fallback = preview.querySelector('.prejoin-avatar-fallback span');
+      fallback.textContent = initials(state.myName);
+    };
+    
+    prejoinJoinBtn.onclick = () => {
+      prejoinJoinBtn.disabled = true;
+      prejoinJoinBtn.textContent = 'Joining...';
+      connectSocket();
+    };
+  }
+
+  function connectSocket() {
     if (socket) {
       socket.removeAllListeners();
       socket.disconnect();
@@ -196,7 +247,6 @@
     bindSocketEvents();
 
     socket.on('connect', () => {
-      showStatus('connecting', { title: 'Joining the room…' });
       if (mode === 'create') {
         socket.emit('create-room', { name: state.myName }, (res) => handleJoinAck(res));
       } else {
@@ -206,6 +256,8 @@
 
     socket.on('connect_error', () => {
       showStatus('error', { message: 'Could not reach the server. Check your connection and try again.' });
+      prejoinJoinBtn.disabled = false;
+      prejoinJoinBtn.textContent = 'Join Now';
     });
   }
 
@@ -225,22 +277,14 @@
     state.selfId = selfId;
     state.hostId = hostId;
 
-    showStatus('connecting', { title: 'Asking for camera & microphone…' });
+    prejoinScreen.hidden = true;
+    
+    micBtn.dataset.active = String(state.micOn);
+    micBtn.setAttribute('aria-pressed', String(state.micOn));
+    camBtn.dataset.active = String(state.camOn);
+    camBtn.setAttribute('aria-pressed', String(state.camOn));
 
-    try {
-      state.localStream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
-    } catch (err) {
-      showStatus('error', {
-        message: 'Camera/microphone access is needed to join a call. Please allow permissions in your browser settings and try again.',
-      });
-      socket.emit('leave-room');
-      return;
-    }
-
-    document.title = `${roomId} — Iztalks`;
+    document.title = `${roomId} - Iztalks`;
     showCallScreen();
     roomIdText.textContent = roomId;
     enterFullscreen();

@@ -39,16 +39,7 @@
   }
 
   function openCallPage(url) {
-    // Prefer opening the call as its own full page in a new tab/window —
-    // this is what actually gives it a real, independent full-page view
-    // (its own history, its own reload, closable on its own) rather than
-    // just toggling a hidden section of the current page.
-    const win = window.open(url, '_blank', 'noopener');
-    if (!win) {
-      // Popup blocked — fall back to navigating this tab instead of
-      // silently doing nothing.
-      window.location.href = url;
-    }
+    window.location.href = url;
   }
 
   function buildCallUrl(mode, extra) {

@@ -893,3 +893,137 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 * { scrollbar-width: thin; scrollbar-color: var(--bg-surface-3) transparent; }
 *::-webkit-scrollbar { width: 6px; }
 *::-webkit-scrollbar-thumb { background: var(--bg-surface-3); border-radius: 999px; }
+
+
+/* --- Mobile UI Enhancements --- */
+@media (max-width: 680px) {
+  .call-topbar {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-strong);
+    padding: 10px 16px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    background: rgba(11, 14, 26, 0.75);
+    z-index: 10;
+  }
+  .dock {
+    position: absolute;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    left: 16px;
+    right: 16px;
+    border-radius: 24px;
+    border: 1px solid var(--border-strong);
+    padding: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+    background: rgba(11, 14, 26, 0.85);
+    justify-content: space-evenly;
+    gap: 4px;
+    z-index: 10;
+  }
+  .dock-divider { display: none; }
+  .video-grid {
+    padding-top: 80px;
+    padding-bottom: 90px;
+    height: 100vh; /* fallback */
+    height: calc(var(--app-vh, 1vh) * 100);
+  }
+  .side-panel {
+    background: rgba(20, 26, 46, 0.85);
+    backdrop-filter: blur(24px);
+    z-index: 20;
+  }
+}
+
+@media (max-width: 640px) {
+  .lobby {
+    padding: 16px;
+    padding-top: calc(16px + env(safe-area-inset-top));
+  }
+  .lobby-card {
+    padding: 24px 20px;
+    border-radius: 24px;
+    background: rgba(28, 35, 64, 0.5);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+  }
+  .lobby-hero h1 {
+    font-size: 42px;
+  }
+  .btn {
+    border-radius: 14px;
+  }
+}
+
+/* =========================================================
+   PRE-JOIN SCREEN
+   ========================================================= */
+.prejoin-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.prejoin-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  width: 100%;
+  max-width: 640px;
+}
+.prejoin-card h2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  margin: 0 0 24px;
+}
+.prejoin-preview {
+  position: relative;
+  background: var(--bg-surface-2);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 24px;
+}
+.prejoin-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.prejoin-preview.video-off video {
+  visibility: hidden;
+}
+.prejoin-avatar-fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 20%, var(--bg-surface-3), var(--bg-surface));
+}
+.prejoin-preview.video-off .prejoin-avatar-fallback { display: flex; }
+.prejoin-avatar-fallback span {
+  width: 96px; height: 96px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  font-size: 32px; font-weight: 700;
+  color: white;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-warm));
+}
+.prejoin-controls {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+#prejoin-join-btn {
+  font-size: 16px;
+  padding: 16px 32px;
+}
+
